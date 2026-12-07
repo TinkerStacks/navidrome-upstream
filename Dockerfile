@@ -1,11 +1,11 @@
-FROM --platform=$BUILDPLATFORM ghcr.io/crazy-max/osxcross:14.5-debian AS osxcross
+FROM --platform=$BUILDPLATFORM ghcr.io/crazy-max/osxcross:26.5-r0-debian AS osxcross
 
 ########################################################################################################################
 ### Build xx (original image: tonistiigi/xx)
-FROM --platform=$BUILDPLATFORM alpine:3.22 AS xx-build
+FROM --platform=$BUILDPLATFORM alpine:3.24.4 AS xx-build
 
-# v1.9.0
-ENV XX_VERSION=a5592eab7a57895e8d385394ff12241bc65ecd50
+# v1.10.0
+ENV XX_VERSION=b34e6596056f745e8c120320b00476646e00ed43
 
 RUN apk add -U --no-cache git
 RUN git clone https://github.com/tonistiigi/xx && \
@@ -43,7 +43,7 @@ COPY --from=ui /build /build
 
 ########################################################################################################################
 ### Build Navidrome binary for Docker image (dynamic musl, enables native libwebp via dlopen)
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build-alpine
+FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS build-alpine
 COPY --from=xx / /
 
 ARG TARGETPLATFORM
@@ -85,7 +85,7 @@ EOT
 
 ########################################################################################################################
 ### Build Navidrome binary for standalone distribution (static glibc, cross-compiled)
-FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS base
+FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie AS base
 RUN apt-get update && apt-get install -y clang lld
 COPY --from=xx / /
 WORKDIR /workspace
@@ -156,7 +156,7 @@ COPY --from=build /out /
 ### Build no-op stubs for mpv's video-output libraries
 # mpv links libEGL/libgbm for video output only; Navidrome drives it headless, for audio.
 # Real mesa pulls in LLVM + gallium (+218MB uncompressed), so ship stubs it never calls.
-FROM --platform=$BUILDPLATFORM alpine:3.22 AS mpv-stubs
+FROM --platform=$BUILDPLATFORM alpine:3.24.4 AS mpv-stubs
 COPY --from=xx / /
 RUN apk add --no-cache clang lld binutils mesa-egl mesa-gbm
 ARG TARGETPLATFORM
@@ -179,7 +179,7 @@ EOT
 
 ########################################################################################################################
 ### Build Final Image
-FROM alpine:3.22 AS final
+FROM alpine:3.24.4 AS final
 LABEL maintainer="deluan@navidrome.org"
 LABEL org.opencontainers.image.source="https://github.com/navidrome/navidrome"
 
